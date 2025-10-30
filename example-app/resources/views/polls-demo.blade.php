@@ -17,6 +17,21 @@
         @include('analyst-polls::feed', ['limit' => 10])
     </div>
 
-    <script src="{{ asset('vendor/analyst-polls/js/polls.js') }}"></script>
+    <script>
+        // Inline test to verify clicks are working
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[INLINE] Page loaded, setting up click handler');
+            
+            document.addEventListener('click', function(e) {
+                console.log('[INLINE] Click detected on:', e.target.tagName, e.target.className);
+                
+                if (e.target.classList.contains('vote-btn')) {
+                    console.log('[INLINE] Vote button clicked!', e.target.dataset);
+                    alert('Button clicked! Poll ID: ' + e.target.dataset.pollId + ', Choice: ' + e.target.dataset.choice);
+                }
+            });
+        });
+    </script>
+    <script src="{{ asset('vendor/analyst-polls/js/polls.js') }}?v={{ time() }}"></script>
 </body>
 </html>
