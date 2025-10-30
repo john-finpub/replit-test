@@ -1,5 +1,7 @@
+console.log('Analyst Polls JS file executing');
+
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('Analyst Polls JS loaded');
+    console.log('Analyst Polls DOMContentLoaded fired');
     const POLL_REFRESH_INTERVAL = 10000;
     let pollRefreshTimer = null;
 
@@ -8,10 +10,16 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     async function submitVote(pollId, choice) {
+        console.log('submitVote called:', { pollId, choice });
         const button = document.querySelector(`button[data-poll-id="${pollId}"][data-choice="${choice}"]`);
         const card = document.querySelector(`.analyst-poll-card[data-poll-id="${pollId}"]`);
         
-        if (!button || !card) return;
+        console.log('Elements found:', { button, card });
+        
+        if (!button || !card) {
+            console.error('Button or card not found!');
+            return;
+        }
 
         button.disabled = true;
         button.classList.add('opacity-50', 'cursor-not-allowed');
