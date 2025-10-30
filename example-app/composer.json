@@ -8,8 +8,15 @@
     "require": {
         "php": "^8.2",
         "laravel/framework": "^11.31",
-        "laravel/tinker": "^2.9"
+        "laravel/tinker": "^2.9",
+        "trade-engine/analyst-polls": "@dev"
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../packages/analyst-polls"
+        }
+    ],
     "require-dev": {
         "fakerphp/faker": "^1.23",
         "laravel/pail": "^1.1",

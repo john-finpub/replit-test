@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "626b9e7ddd47fb7eff9aaa53cce0c9ad",
+    "content-hash": "07e4322cc88d3734367973d86d3b2c0b",
     "packages": [
         {
             "name": "brick/math",
@@ -5646,6 +5646,66 @@
             "time": "2024-12-21T16:25:41+00:00"
         },
         {
+            "name": "trade-engine/analyst-polls",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../packages/analyst-polls",
+                "reference": "b3561b39678db03bb66099819c7853a013746228"
+            },
+            "require": {
+                "guzzlehttp/guzzle": "^7.0",
+                "illuminate/database": "^11.0",
+                "illuminate/http": "^11.0",
+                "illuminate/support": "^11.0",
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^9.0",
+                "pestphp/pest": "^3.0",
+                "pestphp/pest-plugin-laravel": "^3.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "TradeEngine\\AnalystPolls\\AnalystPollsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "TradeEngine\\AnalystPolls\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "TradeEngine\\AnalystPolls\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "vendor/bin/pest"
+                ],
+                "format": [
+                    "vendor/bin/pint"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Trade Engine Team",
+                    "email": "dev@tradeengine.com"
+                }
+            ],
+            "description": "Laravel package for interactive analyst upgrade/downgrade polls with real-time voting",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "vlucas/phpdotenv",
             "version": "v5.6.2",
             "source": {
@@ -8227,7 +8287,9 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": [],
+    "stability-flags": {
+        "trade-engine/analyst-polls": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
