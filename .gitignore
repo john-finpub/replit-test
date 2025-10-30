@@ -1,0 +1,12 @@
+/vendor/
+/node_modules/
+/example-app/vendor/
+/example-app/node_modules/
+/packages/analyst-polls/vendor/
+.env
+.env.testing
+.phpunit.result.cache
+.DS_Store
+Thumbs.db
+*.log
+/tmp/

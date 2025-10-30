@@ -52,7 +52,14 @@ class PollController extends Controller
         }
 
         $userId = $request->user()?->id;
-        $fingerprint = $this->getGuestFingerprint($request);
+        $ipHash = hash('sha256', $request->ip() ?? 'unknown');
+        $fingerprint = $this->ensureGuestFingerprint($request);
+        
+        if (!$userId && !$fingerprint) {
+            return response()->json([
+                'message' => 'Unable to record vote. Please enable cookies or log in.',
+            ], 400);
+        }
         
         if ($poll->hasVoted($userId, $fingerprint)) {
             return response()->json([
@@ -62,12 +69,12 @@ class PollController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($poll, $request, $userId, $fingerprint) {
+            DB::transaction(function () use ($poll, $request, $userId, $fingerprint, $ipHash) {
                 $vote = Vote::create([
                     'poll_id' => $poll->id,
                     'user_id' => $userId,
                     'guest_fingerprint' => $fingerprint,
-                    'ip_hash' => hash('sha256', $request->ip() ?? 'unknown'),
+                    'ip_hash' => $ipHash,
                     'choice' => $request->validated()['choice'],
                 ]);
 
@@ -81,10 +88,22 @@ class PollController extends Controller
 
                 event(new VotedOnAnalystPoll($poll, $vote, $request->user()));
             });
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() === '23000' || str_contains($e->getMessage(), 'Duplicate entry')) {
+                return response()->json([
+                    'message' => 'You have already voted on this poll.',
+                    'poll' => $this->getPollData($poll->fresh()),
+                ], 409);
+            }
+            
+            return response()->json([
+                'message' => 'Failed to record your vote. Please try again.',
+                'error' => config('app.debug') ? $e->getMessage() : 'Database error',
+            ], 500);
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'Failed to record your vote. Please try again.',
-                'error' => $e->getMessage(),
+                'error' => config('app.debug') ? $e->getMessage() : 'Unknown error',
             ], 500);
         }
 
@@ -94,7 +113,7 @@ class PollController extends Controller
         ], 200);
     }
 
-    private function getGuestFingerprint(Request $request): ?string
+    private function ensureGuestFingerprint(Request $request): ?string
     {
         if (!config('analyst-polls.guest_voting_enabled')) {
             return null;
@@ -108,7 +127,7 @@ class PollController extends Controller
         $fingerprint = $request->cookie($cookieName);
 
         if (!$fingerprint) {
-            $fingerprint = hash('sha256', uniqid('guest_', true) . $request->ip());
+            $fingerprint = hash('sha256', uniqid('guest_', true) . $request->ip() . microtime(true));
             cookie()->queue($cookieName, $fingerprint, 60 * 24 * 365);
         }
 
