@@ -1,0 +1,147 @@
+Build a Laravel 11 package (PHP 8.2+) called trade-engine/analyst-polls that can be dropped into an existing Laravel + MySQL monolith. The package implements an “Analyst Agree/Disagree” interactive poll feature for our Trade Engine social feed. Ship fully working code with tests and demo pages so I can run it inside Replit and then composer require it into our main app.
+
+Core requirements
+
+Targets Laravel 11, MySQL 8. Use Eloquent, Migrations, Seeders, Policies, Validation, Form Requests, and Feature/Unit tests (Pest).
+
+No breaking changes to host apps. Namespaces under TradeEngine\AnalystPolls.
+
+Front end: Blade + optional Livewire 3 components (no heavy SPA). Use Vite for assets. Provide a <x-analyst-poll-card> Blade component that renders each poll as a card suitable for a social feed.
+
+Real-time UX: instant optimistic UI on vote; optionally broadcast updates via Laravel Echo/Pusher if configured; otherwise fall back to polling every 10s.
+
+Auth-aware: one vote per authenticated user per poll (unique by user_id). If guest voting is enabled (config flag), dedupe by signed cookie + IP hash with rate limiting.
+
+Configurable: publishable config analyst-polls.php with flags:
+
+broadcast_enabled, guest_voting_enabled, points_per_vote (for future gamification), max_polls (default 3), hours_back (default 24).
+
+Clean integration: ServiceProvider auto-discovers, publishes config/migrations/assets; routes behind web and api groups with prefix('analyst-polls').
+
+Data model (migrations)
+
+analyst_actions (id, source_firm, ticker, previous_rating, new_rating, headline, acted_at, meta JSON, created_at)
+
+polls (id, analyst_action_id FK, status enum[active,closed], total_votes_cached int default 0, agree_votes_cached int default 0, created_at)
+
+votes (id, poll_id FK, user_id nullable FK, guest_fingerprint nullable string, ip_hash string, choice enum[agree,disagree], created_at)
+
+Helpful composite/unique indexes to enforce single vote per user/fingerprint per poll.
+
+External data ingestion
+
+Implement a FetchAnalystActions job + console command analyst-polls:sync that:
+
+Queries https://api.trendseekermax.com/v1/get_upgrade_downgrade_all?hours_back={hours_back}.
+
+Filters to upgrades/downgrades in the last {hours_back} hours.
+
+Intersects tickers that appear in either:
+
+https://api.trendseekermax.com/v1/get_stock_social_sentiment_all
+
+https://api.trendseekermax.com/v1/get_news_sentiment_all
+
+Selects up to max_polls (default 3) items; if none intersect, select 3 random from the upgrade/downgrade set.
+
+Creates/updates analyst_actions and spawns/activates corresponding polls.
+
+Add .env keys with sensible defaults and a schedule entry for hourly syncing via Laravel scheduler.
+
+Feed UI & UX
+
+Render each poll as a card/post:
+
+Headline like: “{source_firm} upgraded ${ticker} from {previous_rating} → {new_rating}.”
+
+Agree / Disagree buttons (distinct styles).
+
+Live percentages (e.g., “72% Agree”) + total votes (“Based on 150 votes”).
+
+Empty-state: “Be the first to share your opinion!” when 0 votes.
+
+If no recent data after sync: a neutral message encouraging users to check back.
+
+Provide a Blade include to drop polls anywhere in feed: @include('analyst-polls::feed', ['limit' => 3]).
+
+API surface (JSON)
+
+GET /api/analyst-polls → list active polls with computed percentages.
+
+POST /api/analyst-polls/{poll}/vote { choice: "agree"|"disagree" } → records vote, returns updated tallies.
+
+Secure with CSRF (web) or token (api). Validate and throttle (e.g., 60:1).
+
+Business rules
+
+One vote per user (or guest fingerprint) per poll; return 409 on duplicates with current tallies.
+
+Percentages computed from cached columns updated transactionally on vote.
+
+Close polls after 48h (configurable) via scheduled command; closed polls are read-only.
+
+Gamification (scaffold only, optional)
+
+On vote, if enabled, fire a VotedOnAnalystPoll event. Provide a UserStat model/table scaffold to track votes_cast and analyst_agreement_rate for future dashboards. Badge logic placeholder hooks.
+
+Package structure
+packages/
+  analyst-polls/
+    composer.json (name trade-engine/analyst-polls, type laravel-package)
+    src/
+      AnalystPollsServiceProvider.php
+      Http/Controllers/PollController.php
+      Http/Requests/VoteRequest.php
+      Models/{AnalystAction, Poll, Vote}.php
+      Policies/PollPolicy.php
+      Events/VotedOnAnalystPoll.php
+      Jobs/FetchAnalystActions.php
+      Console/Commands/SyncAnalystActions.php
+    routes/{web.php, api.php}
+    database/migrations/*.php
+    resources/views/{components/poll-card.blade.php, feed.blade.php}
+    resources/js/polls.js (Echo/polling logic)
+    config/analyst-polls.php
+    tests/Feature/{PollListingTest, VoteTest}.php
+
+Developer ergonomics
+
+Replit-ready: Include a Procfile or Nix/Run configuration to boot Laravel’s dev server and queue worker. Ship a demo Laravel app in /example-app that composer requires the package locally for instant preview in Replit.
+
+Makefile tasks: make setup, make test, make sync, make demo.
+
+Seeder with 2–3 fake polls for offline demo.
+
+Documentation in /README.md with install steps:
+
+composer require trade-engine/analyst-polls
+
+php artisan vendor:publish --tag=analyst-polls-config --tag=analyst-polls-migrations --tag=analyst-polls-assets
+
+php artisan migrate
+
+Add <x-analyst-poll-card :poll="$poll" /> or @include('analyst-polls::feed') in Blade.
+
+Set env keys and schedule analyst-polls:sync.
+
+Quality & security
+
+Strict Types + PHPStan lvl 8 + Pint formatting.
+
+Input validation + CSRF + throttling + authorization where relevant.
+
+Transactions around voting; optimistic UI with rollback on error.
+
+Unit & feature tests covering happy paths and constraints.
+
+Deliverables
+
+Full package code, demo app, tests, and docs as above.
+
+Clear Replit run command to boot the demo app and view the feed.
+
+Output ready to integrate into our Laravel + MySQL Trade Engine.
+
+Use the analyst-poll product spec to guide UX copy, data sources, and behaviors, including stock selection logic, vote display, empty states, and failure handling.
+
+You are our Replit.com Expert and App-Building Partner—optimize files, structure, and instructions so everything runs cleanly inside Replit and is easy to paste into an existing Laravel monolith.
