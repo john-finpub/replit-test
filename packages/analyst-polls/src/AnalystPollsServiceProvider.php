@@ -7,6 +7,8 @@ namespace TradeEngine\AnalystPolls;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use TradeEngine\AnalystPolls\Console\Commands\SyncAnalystActions;
+use TradeEngine\AnalystPolls\Console\Commands\SnapshotPollsCommand;
+use TradeEngine\AnalystPolls\Console\Commands\ResetDailyPollsCommand;
 
 class AnalystPollsServiceProvider extends ServiceProvider
 {
@@ -43,11 +45,19 @@ class AnalystPollsServiceProvider extends ServiceProvider
 
             $this->commands([
                 SyncAnalystActions::class,
+                SnapshotPollsCommand::class,
+                ResetDailyPollsCommand::class,
             ]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('analyst-polls:sync')->hourly();
+            
+            // Daily reset: Snapshot yesterday's results and reset polls
+            // Runs at 8:30 AM EST (before market opens at 9:30 AM)
+            $schedule->command('analyst-polls:reset-daily')
+                ->dailyAt('08:30')
+                ->timezone('America/New_York');
         });
     }
 }

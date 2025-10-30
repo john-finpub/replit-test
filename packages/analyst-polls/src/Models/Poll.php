@@ -33,6 +33,11 @@ class Poll extends Model
         return $this->hasMany(Vote::class);
     }
 
+    public function snapshots(): HasMany
+    {
+        return $this->hasMany(PollSnapshot::class);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', 'active');
