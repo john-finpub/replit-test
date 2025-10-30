@@ -19,7 +19,3 @@
         </div>
     @endif
 </div>
-
-@push('scripts')
-<script src="{{ asset('vendor/analyst-polls/js/polls.js') }}"></script>
-@endpush

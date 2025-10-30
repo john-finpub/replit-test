@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('Analyst Polls JS loaded');
     const POLL_REFRESH_INTERVAL = 10000;
     let pollRefreshTimer = null;
 
@@ -51,20 +52,20 @@ document.addEventListener('DOMContentLoaded', function() {
         const resultsHtml = `
             <div class="poll-results mb-4">
                 <div class="flex justify-between items-center mb-2">
-                    <span class="text-sm font-medium text-gray-700">
+                    <span class="text-sm font-medium text-slate-200">
                         ${pollData.agree_percentage}% Agree
                     </span>
-                    <span class="text-sm text-gray-500">
+                    <span class="text-sm text-slate-400">
                         Based on ${pollData.total_votes} ${pollData.total_votes === 1 ? 'vote' : 'votes'}
                     </span>
                 </div>
-                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div class="w-full bg-slate-700 rounded-full h-2.5">
                     <div class="bg-green-500 h-2.5 rounded-full transition-all duration-300" 
                          style="width: ${pollData.agree_percentage}%"></div>
                 </div>
             </div>
             <div class="poll-voted">
-                <p class="text-sm text-gray-600 italic text-center">
+                <p class="text-sm text-slate-400 italic text-center">
                     You've already voted on this poll
                 </p>
             </div>
@@ -86,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const existingMessage = card.querySelector('.poll-message');
         if (existingMessage) existingMessage.remove();
 
-        const colorClass = type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+        const colorClass = type === 'success' ? 'bg-green-600 text-white' : 'bg-red-600 text-white';
         const messageHtml = `
             <div class="poll-message ${colorClass} px-4 py-2 rounded-md text-sm mb-3 transition-opacity duration-300">
                 ${message}
@@ -142,6 +143,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const button = e.target.classList.contains('vote-btn') ? e.target : e.target.closest('.vote-btn');
             const pollId = button.dataset.pollId;
             const choice = button.dataset.choice;
+
+            console.log('Vote button clicked:', { pollId, choice, button });
 
             if (pollId && choice) {
                 submitVote(pollId, choice);
